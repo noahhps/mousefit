@@ -1,0 +1,16 @@
+{
+  "name": "mousefit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Camera-based gaming mouse recommender using EloShapes data",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "start": "node scripts/serve.mjs",
+    "fetch-data": "node scripts/fetch-eloshapes.mjs"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
+    "playwright": "^1.63.0"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+vendor/
+data/raw/
+.DS_Store
+package-lock.json

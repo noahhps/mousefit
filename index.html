@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MouseFit: find a mouse for your hand and grip</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>MouseFit</h1>
+    <p class="sub">Measure your hand and read your grip with your camera, then get gaming mouse picks.</p>
+    <ol class="steps" id="stepper">
+      <li data-step="measure" class="active">1 · Hand size</li>
+      <li data-step="grip">2 · Grip</li>
+      <li data-step="prefs">3 · Preferences</li>
+      <li data-step="results">4 · Picks</li>
+    </ol>
+  </header>
+
+  <main>
+    <!-- Camera stage, shared by steps 1 and 2 -->
+    <section id="stage" class="card">
+      <div class="stage-bar">
+        <button id="cam-start" class="primary">Start camera</button>
+        <select id="cam-select" hidden aria-label="Camera"></select>
+        <span id="cam-status" class="muted">Video stays on this device; nothing is uploaded.</span>
+      </div>
+      <div class="viewport" id="viewport">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <div class="placeholder" id="placeholder">Camera off</div>
+      </div>
+    </section>
+
+    <!-- Step 1: hand size -->
+    <section id="step-measure" class="card step">
+      <h2>1 · Measure your hand</h2>
+      <ol class="howto">
+        <li>Point the camera straight down at your desk (a phone or a webcam on a stand works best).</li>
+        <li>Lay your hand flat, palm down, fingers together. Put a credit/ID card flat beside it.</li>
+        <li><b>Calibrate:</b> click the two ends of the card's <em>long</em> edge on the video. <span id="calib-state" class="pill">not calibrated</span></li>
+        <li>Hold still and press <b>Measure</b>.</li>
+      </ol>
+      <div class="row">
+        <button id="calib-reset">Redo calibration</button>
+        <button id="measure-btn" class="primary" disabled>Measure</button>
+        <span id="measure-status" class="muted"></span>
+      </div>
+      <div class="row fields">
+        <label>Hand length (wrist crease to middle fingertip)
+          <span class="unit"><input id="hand-length" type="number" step="0.1" min="12" max="25" placeholder="e.g. 18.5" /> cm</span>
+        </label>
+        <label>Hand width (across the knuckles)
+          <span class="unit"><input id="hand-width" type="number" step="0.1" min="6" max="12" placeholder="e.g. 9.0" /> cm</span>
+        </label>
+      </div>
+      <p class="muted small">No camera? Measure with a ruler and type the numbers in. You can also correct the camera's numbers.</p>
+      <div class="row end"><button class="primary" data-next="grip">Next: grip</button></div>
+    </section>
+
+    <!-- Step 2: grip -->
+    <section id="step-grip" class="card step" hidden>
+      <h2>2 · Read your grip</h2>
+      <ol class="howto">
+        <li>Put the camera at desk height, looking at the <em>side</em> of your hand.</li>
+        <li>Hold your mouse exactly the way you play, then press <b>Read grip</b>.</li>
+      </ol>
+      <div class="row">
+        <button id="grip-btn" class="primary">Read grip</button>
+        <span id="grip-status" class="muted"></span>
+      </div>
+      <div class="row fields">
+        <fieldset>
+          <legend>With your hand on the mouse, does your palm touch it?</legend>
+          <label><input type="radio" name="palm" value="none" /> No</label>
+          <label><input type="radio" name="palm" value="back" /> Only the back edge</label>
+          <label><input type="radio" name="palm" value="full" /> Fully</label>
+        </fieldset>
+        <fieldset>
+          <legend>Are your fingers flat or arched (knuckles raised)?</legend>
+          <label><input type="radio" name="fingers" value="flat" /> Flat</label>
+          <label><input type="radio" name="fingers" value="arched" /> Arched</label>
+        </fieldset>
+      </div>
+      <div id="grip-result" class="result-box" hidden>
+        <div><b>Your grip:</b> <span id="grip-name"></span></div>
+        <div id="grip-why" class="muted"></div>
+        <label class="inline">Not right? Override:
+          <select id="grip-override">
+            <option value="">Use the classification</option>
+            <option value="palm">Palm</option>
+            <option value="relaxed_claw">Relaxed claw</option>
+            <option value="claw">Claw</option>
+            <option value="fingertip">Fingertip</option>
+          </select>
+        </label>
+      </div>
+      <div class="row end">
+        <button data-next="measure">Back</button>
+        <button class="primary" data-next="prefs">Next: preferences</button>
+      </div>
+    </section>
+
+    <!-- Step 3: questions -->
+    <section id="step-prefs" class="card step" hidden>
+      <h2>3 · A few questions</h2>
+      <div class="fields grid">
+        <fieldset>
+          <legend>Your aim movements come mainly from your…</legend>
+          <label><input type="radio" name="aim" value="arm" /> Arm</label>
+          <label><input type="radio" name="aim" value="wrist" checked /> Wrist</label>
+          <label><input type="radio" name="aim" value="fingers" /> Fingers</label>
+        </fieldset>
+        <fieldset>
+          <legend>Current mouse (optional)</legend>
+          <select id="current-mouse"><option value="">None / not listed</option></select>
+          <label><input type="radio" name="likes" value="yes" checked /> I like it</label>
+          <label><input type="radio" name="likes" value="no" /> I don't</label>
+          <div class="complaints" id="complaints">
+            <span class="muted small">What feels wrong?</span>
+            <label><input type="checkbox" value="too_long" /> Too long</label>
+            <label><input type="checkbox" value="too_short" /> Too short</label>
+            <label><input type="checkbox" value="too_wide" /> Too wide</label>
+            <label><input type="checkbox" value="too_narrow" /> Too narrow</label>
+            <label><input type="checkbox" value="too_low" /> Too low</label>
+            <label><input type="checkbox" value="too_high" /> Too tall</label>
+            <label><input type="checkbox" value="too_heavy" /> Too heavy</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Must-haves</legend>
+          <label>Max weight <span class="unit"><input id="max-weight" type="number" min="20" max="200" placeholder="any" /> g</span></label>
+          <label>Connection
+            <select id="connection"><option value="any">No preference</option><option value="wireless">Wireless</option><option value="wired">Wired</option></select>
+          </label>
+          <label>Shape
+            <select id="shape"><option value="any">No preference</option><option value="symmetrical">Symmetrical</option><option value="ergonomic">Ergonomic</option></select>
+          </label>
+          <label>Budget <span class="unit">$ <input id="budget" type="number" min="0" placeholder="any" /></span></label>
+        </fieldset>
+      </div>
+      <div class="row end">
+        <button data-next="grip">Back</button>
+        <button class="primary" id="go">Show my picks</button>
+      </div>
+    </section>
+
+    <!-- Step 4: results -->
+    <section id="step-results" class="card step" hidden>
+      <h2>4 · Your top picks</h2>
+      <p id="summary" class="muted"></p>
+      <ol id="results" class="results"></ol>
+      <p id="compare" class="compare"></p>
+      <p id="data-note" class="muted small"></p>
+      <div class="row end"><button data-next="prefs">Back</button></div>
+    </section>
+  </main>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
