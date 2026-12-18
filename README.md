@@ -95,7 +95,7 @@ All of these numbers are constants at the top of `src/scoring.js`.
 
 ## Data
 
-`data/mice.json` holds **29 popular mice** typed in by hand from manufacturer specs.
+`data/mice.json` holds **51 popular mice** typed in by hand from manufacturer specs (the Pulsar entries added 2026-12-18 come from pulsar.gg product pages).
 Dimensions are approximate, and hump positions and prices are rough.
 
 **Why not EloShapes data?** The original plan was to pull EloShapes' database
