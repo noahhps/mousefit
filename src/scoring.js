@@ -169,8 +169,10 @@ export function reasonFor(mouse, result, targets) {
   const bits = [];
   if (parts.length === 1) bits.push(`its ${mouse.length_mm} mm length sits in your ${fmtRange(targets.length)} target`);
   else {
-    const dir = mouse.length_mm < targets.length[0] ? "shorter" : "longer";
-    bits.push(`it runs a little ${dir} (${mouse.length_mm} mm) than your ${fmtRange(targets.length)} target`);
+    const short = mouse.length_mm < targets.length[0];
+    const gap = short ? targets.length[0] - mouse.length_mm : mouse.length_mm - targets.length[1];
+    const amount = gap <= 8 ? "a little" : "well";
+    bits.push(`it runs ${amount} ${short ? "shorter" : "longer"} (${mouse.length_mm} mm) than your ${fmtRange(targets.length)} target`);
   }
   if (mouse.hump && targets.humps.includes(mouse.hump)) bits.push(`its ${HUMP_WORDS[mouse.hump]} hump suits the grip`);
   else if (parts.width === 1) bits.push(`its ${Math.round(gripWidth(mouse))} mm grip width fits your hand`);
@@ -205,14 +207,13 @@ export function recommend(mice, profile, n = 5) {
   return { targets, current, results: ranked.slice(0, n) };
 }
 
-// EloShapes compare link. The URL pattern below has NOT been verified against the
-// live site (it was unreachable when this was written); `npm run fetch-data`
-// records the real pattern in data/eloshapes-meta.json, which the app prefers.
-export const DEFAULT_COMPARE_PATTERN = "https://www.eloshapes.com/mouse/compare/{slugs}";
-export const DEFAULT_COMPARE_JOINER = "-vs-";
+// EloShapes compare page. Users overlay shapes there themselves; we only link to it.
+// A per-mouse deep link needs EloShapes' own identifiers, which we don't have, so
+// compareUrl returns null unless every record carries an `eloshapes_slug`.
+export const ELOSHAPES_COMPARE = "https://www.eloshapes.com/mouse/compare";
 
-export function compareUrl(mice, pattern = DEFAULT_COMPARE_PATTERN, joiner = DEFAULT_COMPARE_JOINER) {
+export function compareUrl(mice, pattern = null, joiner = "-vs-") {
   const slugs = mice.map((m) => m.eloshapes_slug).filter(Boolean);
-  if (slugs.length < 2) return null;
+  if (!pattern || slugs.length < 2) return null;
   return pattern.replace("{slugs}", slugs.map(encodeURIComponent).join(joiner));
 }

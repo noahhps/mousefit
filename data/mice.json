@@ -1,6 +1,6 @@
 {
  "source": "seed",
- "note": "Approximate manufacturer specs typed in by hand; hump positions and prices are rough. Replace with `npm run fetch-data` (EloShapes).",
+ "note": "Approximate manufacturer specs typed in by hand; hump positions and prices are rough. Not EloShapes data (their terms forbid scraping or re-use).",
  "fetched_at": null,
  "mice": [
   {

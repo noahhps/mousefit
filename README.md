@@ -1,7 +1,8 @@
 # MouseFit
 
 A web page that uses your camera to measure your hand and read your grip, then
-recommends gaming mice from the [EloShapes](https://www.eloshapes.com) database.
+recommends gaming mice, with a link to [EloShapes](https://www.eloshapes.com) Compare
+so you can overlay the shapes yourself.
 
 Everything runs in the browser. Video never leaves your device: hand tracking is
 [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker)
@@ -12,7 +13,6 @@ running locally on the page.
 ```bash
 npm start            # serves the page on http://localhost:8000
 npm test             # unit tests (Node's built-in test runner, no install needed)
-npm install && npm run fetch-data   # optional: pull the full EloShapes database
 ```
 
 The camera API only works in a secure context. `localhost` counts; to use a phone
@@ -95,30 +95,25 @@ All of these numbers are constants at the top of `src/scoring.js`.
 
 ## Data
 
-`data/mice.json` ships with a **seed list of 29 popular mice** typed in by hand from
-manufacturer specs. Dimensions are approximate; hump positions and prices are rough;
-there are no EloShapes slugs, so compare links fall back to the database page.
-`npm run fetch-data` replaces it with the real EloShapes data.
+`data/mice.json` holds **29 popular mice** typed in by hand from manufacturer specs.
+Dimensions are approximate, and hump positions and prices are rough.
 
-### `npm run fetch-data` (`scripts/fetch-eloshapes.mjs`)
-1. Checks `robots.txt` and stops if the database page or data endpoint is disallowed.
-2. Loads `/mouse/database` once in headless Chromium (Playwright) and records every
-   JSON response, picking the one that holds the mouse list.
-3. If there is no JSON endpoint, scrapes the rendered table instead.
-4. Prints the source field names and a sample record so you can check the mapping,
-   maps them to the schema below, and saves the raw response to `data/raw/`.
-5. Waits 3 s between requests, and won't refetch for 7 days unless you pass `--force`.
-6. Records the site's compare-link format in `data/eloshapes-meta.json`.
+**Why not EloShapes data?** The original plan was to pull EloShapes' database
+(Playwright, robots.txt check, rate limit, cache). robots.txt allows crawling, but the
+[EloShapes Terms of Service](https://www.eloshapes.com/terms) say no one may "copy,
+reproduce, download, scrape, redistribute, publish, or otherwise use" their product
+data "without prior written permission from EloShapes". Their data endpoint
+(`/api/sb/<token>`, a binary blob) is also deliberately opaque. So this project doesn't
+scrape or ship EloShapes data. It only links to their Compare page.
 
-The endpoint, field names and compare-URL format have **not been checked against
-the live site yet** (it was unreachable from where this was built). If the mapping
-misses fields, adjust `FIELD_CANDIDATES` in the script.
+If you get written permission from EloShapes, or build a larger list from manufacturer
+spec sheets, drop it into `data/mice.json` using the schema below. Records that carry an
+`eloshapes_slug` can produce direct compare links through `compareUrl()` in `src/scoring.js`.
 
 ### Schema (`data/mice.json`)
 ```jsonc
 {
-  "source": "seed" | "eloshapes",
-  "fetched_at": "ISO date" | null,
+  "source": "seed" | "<where the data came from>",
   "mice": [{
     "id": "razer-viper-v3-pro",
     "name": "Viper V3 Pro",
@@ -133,7 +128,7 @@ misses fields, adjust `FIELD_CANDIDATES` in the script.
     "sensor": "Focus Pro 35K Gen-2",
     "hump": "back" | "center" | "front" | null,
     "price_usd": 159 | null,
-    "eloshapes_slug": "…" | null  // used for compare links
+    "eloshapes_slug": "…" | null  // only with EloShapes' permission
   }]
 }
 ```
@@ -148,8 +143,7 @@ src/measure.js        landmark geometry: scale, hand size, joint angles (pure)
 src/scoring.js        targets, scoring, filters, reasons, compare links (pure)
 src/app.js            camera, MediaPipe, UI wiring
 scripts/serve.mjs     static dev server
-scripts/fetch-eloshapes.mjs
-data/mice.json        mouse data (seed until fetched)
+data/mice.json        mouse data
 test/                 node:test unit tests
 ```
 

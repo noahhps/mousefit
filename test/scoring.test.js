@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  rangeScore, computeTargets, scoreMouse, passesFilters, similarity, recommend, compareUrl, WEIGHTS,
+  rangeScore, computeTargets, scoreMouse, reasonFor, passesFilters, similarity, recommend, compareUrl, WEIGHTS,
 } from "../src/scoring.js";
 
 const mouse = (o) => ({
@@ -121,7 +121,16 @@ test("recommend returns the top 5, excludes the current mouse, and every result 
   for (let i = 1; i < out.results.length; i++) assert.ok(out.results[i - 1].score >= out.results[i].score);
 });
 
+test("reason wording reflects how far off the length is", () => {
+  const t = computeTargets({ handLengthCm: 19, handWidthCm: 9, grip: "claw" }); // 114-125
+  const near = scoreMouse(mouse({ length_mm: 128 }), t);
+  const far = scoreMouse(mouse({ length_mm: 140 }), t);
+  assert.match(reasonFor(mouse({ length_mm: 128 }), near, t), /a little longer/);
+  assert.match(reasonFor(mouse({ length_mm: 140 }), far, t), /well longer/);
+});
+
 test("compare link needs two EloShapes slugs", () => {
-  assert.equal(compareUrl([mouse({ eloshapes_slug: "a" })]), null);
+  assert.equal(compareUrl([mouse({ eloshapes_slug: "a" }), mouse({ eloshapes_slug: "b" })]), null, "no pattern, no link");
+  assert.equal(compareUrl([mouse({ eloshapes_slug: "a" })], "https://x/{slugs}"), null);
   assert.equal(compareUrl([mouse({ eloshapes_slug: "a" }), mouse({ eloshapes_slug: "b" })], "https://x/{slugs}", "-vs-"), "https://x/a-vs-b");
 });

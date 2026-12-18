@@ -1,7 +1,7 @@
 // Page wiring: camera, MediaPipe hand landmarks, steps and results.
 import { classifyGrip, fingersFromFlexion, palmContactFromPitch, GRIP_LABELS } from "./grip.js";
 import { toPixels, pxPerMmFromCard, handSizeCm, straightness, pipFlexionDeg, palmPitchDeg, median } from "./measure.js";
-import { recommend, compareUrl, GRIP_PROFILES, DEFAULT_COMPARE_PATTERN, DEFAULT_COMPARE_JOINER } from "./scoring.js";
+import { recommend, GRIP_PROFILES, ELOSHAPES_COMPARE } from "./scoring.js";
 
 const MP_VERSION = "1.4.0";
 const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
@@ -24,7 +24,6 @@ const state = {
   last: null, // last landmark result
   collector: null,
   mice: [],
-  meta: null,
   dataSource: null,
 };
 
@@ -34,12 +33,6 @@ async function loadData() {
   const json = await res.json();
   state.mice = json.mice;
   state.dataSource = json;
-  try {
-    const m = await fetch("data/eloshapes-meta.json");
-    if (m.ok) state.meta = await m.json();
-  } catch {
-    /* optional file */
-  }
   const sel = $("current-mouse");
   for (const m of [...state.mice].sort((a, b) => `${a.brand} ${a.name}`.localeCompare(`${b.brand} ${b.name}`))) {
     sel.add(new Option(`${m.brand} ${m.name}`, m.id));
@@ -251,7 +244,13 @@ $("measure-btn").addEventListener("click", async () => {
   const W = median(samples.map((s) => s.widthCm));
   $("hand-length").value = L.toFixed(1);
   $("hand-width").value = W.toFixed(1);
-  setStatus("measure-status", `Measured from ${samples.length} frames. Check the numbers look right.`);
+  const plausible = L >= 14 && L <= 23 && W >= 6.5 && W <= 11 && L / W > 1.6 && L / W < 2.8;
+  setStatus(
+    "measure-status",
+    plausible
+      ? `Measured from ${samples.length} frames. Check the numbers look right.`
+      : `Measured ${L.toFixed(1)} × ${W.toFixed(1)} cm, which is unusual for an adult hand. Redo the calibration (card and hand in the same plane, camera straight down) or type the numbers in.`
+  );
 });
 
 // ---------- step 2: grip ----------
@@ -376,30 +375,22 @@ function renderResults({ targets, current, results }, profile) {
     list.appendChild(li);
   }
 
-  const toCompare = [...(current ? [current] : []), ...results.slice(0, 3).map((x) => x.mouse)];
-  const url = compareUrl(
-    toCompare,
-    state.meta?.compare_pattern ?? DEFAULT_COMPARE_PATTERN,
-    state.meta?.compare_joiner ?? DEFAULT_COMPARE_JOINER
-  );
+  const names = [...(current ? [current] : []), ...results.slice(0, 3).map((x) => x.mouse)]
+    .map((m) => `${m.brand} ${m.name}`)
+    .join(", ");
   const cmp = $("compare");
   cmp.innerHTML = "";
   const a = document.createElement("a");
   a.target = "_blank";
   a.rel = "noopener";
-  if (url) {
-    a.href = url;
-    a.textContent = `Overlay ${current ? "your mouse and " : ""}the top picks on EloShapes`;
-  } else {
-    a.href = "https://www.eloshapes.com/mouse/database";
-    a.textContent = "Open the EloShapes database to overlay these shapes";
-  }
-  cmp.appendChild(a);
+  a.href = ELOSHAPES_COMPARE;
+  a.textContent = "Overlay the shapes on EloShapes Compare";
+  cmp.append(a, document.createTextNode(names ? ` (add: ${names})` : ""));
 
   $("data-note").textContent =
     state.dataSource.source === "seed"
-      ? "Using the built-in seed list (approximate specs). Run `npm run fetch-data` to load the full EloShapes database."
-      : `Data from EloShapes, fetched ${state.dataSource.fetched_at}.`;
+      ? "Specs are approximate manufacturer figures from a built-in list of popular mice. Check exact shapes on EloShapes."
+      : `Mouse data: ${state.dataSource.source}.`;
 }
 
 showStep("measure");
